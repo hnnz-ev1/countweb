@@ -1,18 +1,23 @@
 import { createClient } from '@supabase/supabase-js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+// Nama utama di Vercel: PUBLISHABLE_KEY (format sb_publishable_...).
+// SUPABASE_ANON_KEY tetap didukung sebagai fallback (key lama format JWT).
+const SUPABASE_KEY = process.env.PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
 
 export function getClient() {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    const missing = [];
+    if (!SUPABASE_URL) missing.push('SUPABASE_URL');
+    if (!SUPABASE_KEY) missing.push('PUBLISHABLE_KEY');
     const err = new Error(
-      'SUPABASE_URL dan SUPABASE_ANON_KEY belum diset. Isi dulu di Environment Variables Vercel.'
+      `${missing.join(' dan ')} belum diset. Isi dulu di Environment Variables Vercel.`
     );
     err.statusCode = 500;
     err.public = true;
     throw err;
   }
-  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  return createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
