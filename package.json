@@ -1,0 +1,13 @@
+{
+  "name": "countweb",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Penghitung pengunjung per IP + papan catatan publik, deploy di Vercel dengan Supabase.",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4"
+  }
+}
