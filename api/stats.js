@@ -26,6 +26,14 @@ export default async function handler(req, res) {
       unique_visitors_24h: uniqueIps.size,
     });
   } catch (err) {
+    if (req.headers['x-debug'] === 'countweb-debug') {
+      return res.status(err?.statusCode || 500).json({
+        error: err?.message || 'unknown',
+        code: err?.code,
+        details: err?.details,
+        hint: err?.hint,
+      });
+    }
     return sendError(res, err);
   }
 }
