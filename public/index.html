@@ -16,6 +16,8 @@
   </style>
 </head>
 <body>
+  <div id="count"></div>
+
   <form id="note-form">
     <input type="text" id="note-name" placeholder="Nama (opsional)" maxlength="40">
     <textarea id="note-message" placeholder="Tulis pesan..." required maxlength="500"></textarea>
@@ -103,10 +105,23 @@
       }
     });
 
+    async function loadCount() {
+      const el = document.getElementById('count');
+      try {
+        const res = await fetch(API_BASE + '/stats');
+        if (!res.ok) throw new Error('Gagal memuat statistik');
+        const data = await res.json();
+        el.textContent = 'Total kunjungan: ' + data.total_visits + ' | Pengunjung unik 24 jam: ' + data.unique_visitors_24h;
+      } catch (err) {
+        el.textContent = err.message;
+      }
+    }
+
     (async function () {
       try {
         await fetch(API_BASE + '/visit', { method: 'POST' });
       } catch (e) {}
+      await loadCount();
       await loadNotes();
     })();
   </script>
