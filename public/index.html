@@ -176,9 +176,14 @@
       }
     });
 
-    // Initial load
-    loadStats();
-    loadNotes();
+    // Initial load: catat kunjungan dulu, baru muat statistik
+    (async () => {
+      try {
+        await fetch(`${API_BASE}/visit`, { method: 'POST' });
+      } catch {}
+      await loadStats();
+      await loadNotes();
+    })();
   </script>
 </body>
 </html>

@@ -6,16 +6,22 @@ export default async function handler(req, res) {
   const out = {
     env: {
       SUPABASE_URL_set: Boolean(url),
-      SUPABASE_URL_raw_tail: url.slice(-20),
       SUPABASE_URL_ends_with_slash: url.endsWith('/'),
+      SUPABASE_URL_has_rest_suffix: url.includes('/rest/v1'),
       PUBLISHABLE_KEY_set: Boolean(process.env.PUBLISHABLE_KEY),
       key_used_from: process.env.PUBLISHABLE_KEY ? 'PUBLISHABLE_KEY' : (process.env.SUPABASE_ANON_KEY ? 'SUPABASE_ANON_KEY' : null),
-      key_prefix: key.slice(0, 18),
       key_looks_publishable: key.startsWith('sb_publishable_'),
+      key_looks_jwt: key.startsWith('eyJ'),
     },
-    probes: {},
-    rest: {},
+    tables: {},
   };
+
+  try {
+    const pkg = await import('@supabase/supabase-js/package.json', { with: { type: 'json' } });
+    out.sdk_version = pkg.default.version;
+  } catch {
+    out.sdk_version = 'unknown';
+  }
 
   if (!url || !key) return res.status(200).json(out);
 
@@ -23,29 +29,12 @@ export default async function handler(req, res) {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const run = async (name, build) => {
-    try {
-      const q = build(supabase);
-      const builtUrl = q.url ? q.url.toString() : null;
-      const { data, error } = await q;
-      out.probes[name] = {
-        url: builtUrl,
-        ok: !error,
-        code: error?.code ?? null,
-        message: error?.message ?? null,
-        rows: Array.isArray(data) ? data.length : (data ? 1 : 0),
-      };
-    } catch (e) {
-      out.probes[name] = { thrown: String(e) };
-    }
-  };
-
-  await run('visits_all', (s) => s.from('visits').select('*').limit(1));
-  await run('visits_id', (s) => s.from('visits').select('id').limit(1));
-  await run('visits_ip_created_at', (s) => s.from('visits').select('ip, created_at').limit(1));
-  await run('visits_gte', (s) => s.from('visits').select('ip').gte('created_at', new Date(Date.now() - 864e5).toISOString()).limit(1));
-  await run('notes_all', (s) => s.from('notes').select('*').limit(1));
-  await run('notes_by_id', (s) => s.from('notes').select('id, name, message, ip, created_at').limit(1));
+  for (const table of ['visits', 'notes']) {
+    const { error } = await supabase.from(table).select('*', { count: 'exact', head: true });
+    out.tables[table] = error
+      ? { ok: false, code: error.code, message: error.message }
+      : { ok: true };
+  }
 
   return res.status(200).json(out);
 }

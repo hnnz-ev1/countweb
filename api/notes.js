@@ -33,7 +33,7 @@ export default async function handler(req, res) {
       const { data, error } = await supabase
         .from('notes')
         .insert({ name, message, ip })
-        .select('id, name, message, ip, created_at')
+        .select('id, name, message, created_at')
         .single();
       if (error) throw error;
 
