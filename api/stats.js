@@ -9,8 +9,11 @@ export default async function handler(req, res) {
     const supabase = getClient();
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-    const totalRes = await supabase.from('visits').select('*', { count: 'exact', head: true });
-    if (totalRes.error) throw totalRes.error;
+    // Gunakan select() tanpa head:true untuk menghindari bug PGRST125 pada beberapa versi SDK+publishable key
+    const { data: allVisits, error: totalErr } = await supabase
+      .from('visits')
+      .select('id');
+    if (totalErr) throw totalErr;
 
     const recentRes = await supabase
       .from('visits')
@@ -22,7 +25,7 @@ export default async function handler(req, res) {
     const uniqueIps = new Set(rows.map((r) => r.ip));
 
     return res.status(200).json({
-      total_visits: totalRes.count ?? 0,
+      total_visits: allVisits?.length ?? 0,
       unique_visitors_24h: uniqueIps.size,
     });
   } catch (err) {
