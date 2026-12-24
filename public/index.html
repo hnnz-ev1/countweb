@@ -3,134 +3,39 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CountWeb - Pengunjung & Catatan</title>
+  <title>Catatan</title>
   <style>
-    :root { --bg: #f4f4f5; --card: #ffffff; --text: #18181b; --accent: #2563eb; --border: #e4e4e7; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; line-height: 1.5; }
-    .container { max-width: 600px; margin: 0 auto; }
-    h1, h2 { margin-top: 0; text-align: center; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
-    .stat-item { background: var(--bg); padding: 10px; border-radius: 6px; }
-    .stat-val { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
-    .stat-label { font-size: 0.85rem; color: #52525b; }
-    form { display: flex; flex-direction: column; gap: 10px; }
-    input, textarea { padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; width: 100%; box-sizing: border-box; }
-    textarea { resize: vertical; min-height: 80px; }
-    button { background: var(--accent); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: opacity 0.2s; }
-    button:hover { opacity: 0.9; }
-    button:disabled { background: #a1a1aa; cursor: not-allowed; }
-    .note-list { list-style: none; padding: 0; margin: 0; }
-    .note-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
-    .note-item:last-child { border-bottom: none; }
-    .note-meta { font-size: 0.8rem; color: #71717a; margin-bottom: 4px; display: flex; justify-content: space-between; }
-    .note-name { font-weight: bold; color: var(--text); }
-    .note-text { white-space: pre-wrap; word-break: break-word; }
-    .loading { text-align: center; color: #71717a; font-style: italic; }
-    .error { color: #dc2626; background: #fef2f2; padding: 10px; border-radius: 6px; margin-bottom: 10px; display: none; }
+    body { font-family: sans-serif; max-width: 600px; margin: 20px auto; padding: 0 12px; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: 6px; margin-bottom: 8px; font-family: inherit; font-size: 14px; }
+    textarea { height: 70px; }
+    button { padding: 6px 12px; }
+    hr { border: 0; border-top: 1px solid #999; margin: 16px 0; }
+    .note { border-bottom: 1px solid #ccc; padding: 8px 0; }
+    .note .meta { font-size: 12px; color: #666; }
+    .note .text { white-space: pre-wrap; word-break: break-word; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>CountWeb 🌐</h1>
-    
-    <!-- Statistik -->
-    <div class="card">
-      <h2>Statistik Pengunjung</h2>
-      <div id="stats-loading" class="loading">Memuat data...</div>
-      <div id="stats-error" class="error"></div>
-      <div id="stats-content" class="stats-grid" style="display:none;">
-        <div class="stat-item">
-          <div class="stat-val" id="total-visits">-</div>
-          <div class="stat-label">Total Kunjungan</div>
-        </div>
-        <div class="stat-item">
-          <div class="stat-val" id="unique-visitors">-</div>
-          <div class="stat-label">Pengunjung Unik (24j)</div>
-        </div>
-      </div>
-    </div>
+  <form id="note-form">
+    <input type="text" id="note-name" placeholder="Nama (opsional)" maxlength="40">
+    <textarea id="note-message" placeholder="Tulis pesan..." required maxlength="500"></textarea>
+    <button type="submit" id="submit-btn">Kirim</button>
+  </form>
 
-    <!-- Form Catatan -->
-    <div class="card">
-      <h2>Tinggalkan Pesan</h2>
-      <form id="note-form">
-        <input type="text" id="note-name" placeholder="Nama kamu (opsional)" maxlength="40">
-        <textarea id="note-message" placeholder="Tulis sesuatu..." required maxlength="500"></textarea>
-        <button type="submit" id="submit-btn">Kirim Pesan</button>
-      </form>
-    </div>
+  <hr>
 
-    <!-- Daftar Catatan -->
-    <div class="card">
-      <h2>Papan Pesan Terbaru</h2>
-      <div id="notes-loading" class="loading">Memuat pesan...</div>
-      <ul id="notes-list" class="note-list"></ul>
-    </div>
-  </div>
+  <div id="notes-list"></div>
 
   <script>
     const API_BASE = '/api';
-    
-    // Format waktu relatif sederhana
+
     function timeAgo(dateString) {
       const date = new Date(dateString);
-      const now = new Date();
-      const diff = Math.floor((now - date) / 1000);
+      const diff = Math.floor((new Date() - date) / 1000);
       if (diff < 60) return 'baru saja';
-      if (diff < 3600) return `${Math.floor(diff/60)} menit lalu`;
-      if (diff < 86400) return `${Math.floor(diff/3600)} jam lalu`;
+      if (diff < 3600) return Math.floor(diff / 60) + ' menit lalu';
+      if (diff < 86400) return Math.floor(diff / 3600) + ' jam lalu';
       return date.toLocaleDateString('id-ID');
-    }
-
-    async function loadStats() {
-      try {
-        const res = await fetch(`${API_BASE}/stats`);
-        if (!res.ok) throw new Error('Gagal memuat statistik');
-        const data = await res.json();
-        
-        document.getElementById('total-visits').textContent = data.total_visits.toLocaleString('id-ID');
-        document.getElementById('unique-visitors').textContent = data.unique_visitors_24h.toLocaleString('id-ID');
-        
-        document.getElementById('stats-loading').style.display = 'none';
-        document.getElementById('stats-content').style.display = 'grid';
-      } catch (err) {
-        document.getElementById('stats-loading').style.display = 'none';
-        const errEl = document.getElementById('stats-error');
-        errEl.textContent = err.message;
-        errEl.style.display = 'block';
-      }
-    }
-
-    async function loadNotes() {
-      try {
-        const res = await fetch(`${API_BASE}/notes`);
-        if (!res.ok) throw new Error('Gagal memuat pesan');
-        const data = await res.json();
-        const list = document.getElementById('notes-list');
-        list.innerHTML = '';
-
-        if (data.notes.length === 0) {
-          list.innerHTML = '<li class="loading">Belum ada pesan. Jadilah yang pertama!</li>';
-        } else {
-          data.notes.forEach(note => {
-            const li = document.createElement('li');
-            li.className = 'note-item';
-            li.innerHTML = `
-              <div class="note-meta">
-                <span class="note-name">${escapeHtml(note.name)}</span>
-                <span>${timeAgo(note.created_at)}</span>
-              </div>
-              <div class="note-text">${escapeHtml(note.message)}</div>
-            `;
-            list.appendChild(li);
-          });
-        }
-        document.getElementById('notes-loading').style.display = 'none';
-      } catch (err) {
-        document.getElementById('notes-loading').style.display = 'none';
-        document.getElementById('notes-list').innerHTML = `<li class="error" style="display:block">${err.message}</li>`;
-      }
     }
 
     function escapeHtml(text) {
@@ -139,17 +44,42 @@
       return div.innerHTML;
     }
 
-    document.getElementById('note-form').addEventListener('submit', async (e) => {
+    async function loadNotes() {
+      const list = document.getElementById('notes-list');
+      try {
+        const res = await fetch(API_BASE + '/notes');
+        if (!res.ok) throw new Error('Gagal memuat pesan');
+        const data = await res.json();
+        list.innerHTML = '';
+
+        if (data.notes.length === 0) {
+          list.textContent = 'Belum ada pesan.';
+          return;
+        }
+
+        data.notes.forEach(function (note) {
+          const item = document.createElement('div');
+          item.className = 'note';
+          item.innerHTML =
+            '<div class="meta">' + escapeHtml(note.name) + ' &middot; ' + timeAgo(note.created_at) + '</div>' +
+            '<div class="text">' + escapeHtml(note.message) + '</div>';
+          list.appendChild(item);
+        });
+      } catch (err) {
+        list.textContent = err.message;
+      }
+    }
+
+    document.getElementById('note-form').addEventListener('submit', async function (e) {
       e.preventDefault();
       const btn = document.getElementById('submit-btn');
       const nameInput = document.getElementById('note-name');
       const msgInput = document.getElementById('note-message');
-      
+
       btn.disabled = true;
-      btn.textContent = 'Mengirim...';
 
       try {
-        const res = await fetch(`${API_BASE}/notes`, {
+        const res = await fetch(API_BASE + '/notes', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -163,25 +93,20 @@
           throw new Error(errData.error || 'Gagal mengirim pesan');
         }
 
-        // Reset form & reload notes
         nameInput.value = '';
         msgInput.value = '';
         await loadNotes();
-        await loadStats(); // Update stats jika perlu
       } catch (err) {
         alert(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Kirim Pesan';
       }
     });
 
-    // Initial load: catat kunjungan dulu, baru muat statistik
-    (async () => {
+    (async function () {
       try {
-        await fetch(`${API_BASE}/visit`, { method: 'POST' });
-      } catch {}
-      await loadStats();
+        await fetch(API_BASE + '/visit', { method: 'POST' });
+      } catch (e) {}
       await loadNotes();
     })();
   </script>

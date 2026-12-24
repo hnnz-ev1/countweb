@@ -1,52 +1,26 @@
-# CountWeb 🌐
+# countweb
 
-Web penghitung pengunjung per IP + Papan Pesan Publik. Dibangun dengan Node.js, Vercel, dan Supabase.
+Web penghitung pengunjung per IP + papan pesan publik. Node.js, Vercel, Supabase.
 
-## 🚀 Cara Deploy
+## Deploy
 
-### 1. Setup Database (Supabase)
-1. Buka project Supabase kamu.
-2. Masuk ke menu **SQL Editor**.
-3. Copy isi file `supabase/schema.sql` dan jalankan (Run).
-   - Ini akan membuat tabel `visits` dan `notes` serta mengaktifkan akses publik.
+1. Supabase -> SQL Editor -> jalankan `supabase/schema.sql`.
+2. Vercel -> import repo ini -> isi Environment Variables:
+   - `SUPABASE_URL` = `https://<project-ref>.supabase.co` (tanpa `/rest/v1` dan tanpa slash akhir)
+   - `PUBLISHABLE_KEY` = `sb_publishable_...` (Project Settings -> API Keys -> Publishable key)
+3. Deploy.
 
-### 2. Ambil Kredensial
-Masuk ke **Project Settings > API** di Supabase, lalu catat:
-- **Project URL**
-- **anon / public key**
+## File
 
-### 3. Deploy ke Vercel
-1. Install Vercel CLI (opsional, bisa juga via dashboard):
-   ```bash
-   npm i -g vercel
-   ```
-2. Login dan deploy dari folder project ini:
-   ```bash
-   vercel login
-   vercel
-   ```
-3. Saat ditanya, masukkan kredensial Supabase sebagai **Environment Variables**:
-   - `SUPABASE_URL`: (tempel Project URL)
-   - `SUPABASE_ANON_KEY`: (tempel anon key)
+- `api/visit.js`: catat kunjungan (IP dari `x-forwarded-for`), balas statistik 24 jam.
+- `api/stats.js`: total kunjungan + pengunjung unik 24 jam.
+- `api/notes.js`: `GET` 50 pesan terbaru, `POST` kirim pesan.
+- `api/_lib/supabase.js`: koneksi Supabase + helper.
+- `public/index.html`: halaman polos (form pesan + daftar pesan).
+- `supabase/schema.sql`: tabel `visits`, `notes`, RLS policy.
 
-### 4. Selesai!
-Setelah deploy selesai, buka URL yang diberikan Vercel. Web siap digunakan.
+## Catatan
 
-## 📂 Struktur File
-- `api/visit.js`: Endpoint untuk mencatat kunjungan.
-- `api/stats.js`: Endpoint untuk mengambil statistik total/unik.
-- `api/notes.js`: Endpoint CRUD untuk papan pesan.
-- `public/index.html`: Halaman depan.
-- `supabase/schema.sql`: Script database.
-
-## ⚠️ Keamanan & Privasi
-- **IP Address**: Disimpan mentah di database. Karena repo ini public, pastikan kamu tidak commit file `.env`.
-- **Pesan Publik**: Siapa saja bisa menulis. Jika ada spam, kamu perlu menambahkan filter atau moderasi manual di dashboard Supabase.
-- **Token**: Jangan pernah push token Supabase ke GitHub. Gunakan Environment Variables di Vercel.
-
-## 🛠️ Development Lokal
-```bash
-npm install
-# Buat file .env lokal berisi SUPABASE_URL dan SUPABASE_ANON_KEY
-npm run dev
-```
+- IP disimpan mentah di database. Field `ip` tidak dikembalikan oleh API `notes`.
+- Pesan publik tanpa moderasi: siapa saja bisa menulis.
+- Jangan commit `.env`; `.gitignore` sudah mengecualikan `.env`.
